@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Generator - Simple Text by hanzzcodeee</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+            margin-bottom: 24px;
+        }
+        
+        .feature-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.2);
+            text-align: center;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 16px 24px;
+            border-radius: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 16px;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        
+        .qr-canvas {
+            border-radius: 16px;
+            padding: 16px;
+            background: white;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+            max-width: 100%;
+            height: auto;
+        }
+        
+        .input-field {
+            background: rgba(255, 255, 255, 0.9);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 12px;
+            padding: 16px;
+            font-size: 16px;
+            width: 100%;
+            resize: none;
+            min-height: 120px;
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .feature-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+        }
+        
+        .feature-icon.generate {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .feature-icon.download {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        
+        .feature-icon.anti-spam {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        }
+        
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            width: 90%;
+            max-width: 400px;
+        }
+        
+        .toast {
+            background: rgba(255, 255, 255, 0.95);
+            color: #1f2937;
+            padding: 16px 20px;
+            border-radius: 16px;
+            font-weight: 500;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transform: translateY(-100px);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+        }
+        
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        .toast.success {
+            border-left: 4px solid #10b981;
+        }
+        
+        .toast.error {
+            border-left: 4px solid #ef4444;
+        }
+        
+        @media (max-width: 768px) {
+            body {
+                padding: 16px;
+            }
+            
+            .glass-card {
+                padding: 20px;
+            }
+            
+            .feature-card {
+                padding: 16px;
+            }
+            
+            .btn-primary {
+                padding: 14px 20px;
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-white mb-3">QR Code Generator</h1>
+            <p class="text-white/90 text-sm md:text-base">Buat QR code untuk teks sederhana</p>
+        </div>
+
+        <!-- Main Card -->
+        <div class="glass-card mb-8">
+            <div class="space-y-6">
+                <!-- Input Section -->
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-white text-sm font-medium mb-2">
+                            Masukkan Teks:
+                        </label>
+                        <textarea 
+                            id="qr-input" 
+                            placeholder="Ketik teks disini..."
+                            class="input-field"
+                            onkeyup="checkInput()"
+                        ></textarea>
+                    </div>
+
+                    <div class="space-y-3">
+                        <button 
+                            id="generate-btn" 
+                            onclick="generateQRCode()" 
+                            disabled
+                            class="btn-primary"
+                        >
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                            </svg>
+                            Generate QR Code
+                        </button>
+
+                        <button 
+                            id="download-btn" 
+                            onclick="downloadQRCode()" 
+                            disabled
+                            class="btn-primary btn-success"
+                        >
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                            </svg>
+                            Download QR Code
+                        </button>
+                    </div>
+                </div>
+
+                <!-- QR Preview -->
+                <div class="flex flex-col items-center justify-center pt-4">
+                    <div id="qr-preview" class="text-center">
+                        <div class="text-white/70">
+                            <svg class="w-20 h-20 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1z"/>
+                            </svg>
+                            <p class="text-sm">QR code akan muncul di sini</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features Section -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            <!-- Feature 1: Hasilkan Cepat -->
+            <div class="feature-card">
+                <div class="feature-icon generate">
+                    <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                </div>
+                <h3 class="text-white font-semibold text-base mb-2">Hasilkan Cepat</h3>
+                <p class="text-white/80 text-xs">Buat kode QR instan dalam hitungan detik</p>
+            </div>
+
+            <!-- Feature 2: Unduh Mudah -->
+            <div class="feature-card">
+                <div class="feature-icon download">
+                    <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                </div>
+                <h3 class="text-white font-semibold text-base mb-2">Unduh Mudah</h3>
+                <p class="text-white/80 text-xs">Download gambar QR code berkualitas tinggi</p>
+            </div>
+
+            <!-- Feature 3: Anti-Spam -->
+            <div class="feature-card">
+                <div class="feature-icon anti-spam">
+                    <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                    </svg>
+                </div>
+                <h3 class="text-white font-semibold text-base mb-2">Anti-Spam</h3>
+                <p class="text-white/80 text-xs">Kode QR aman dan bebas dari gangguan spam</p>
+            </div>
+        </div>
+
+        <!-- Simple Instructions -->
+        <div class="text-center">
+            <p class="text-white/80 text-sm">
+                ⚡ Masukkan teks → Generate → Download QR Code
+            </p>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <script>
+        let currentQRCode = null;
+
+        // Fungsi untuk mengecek input
+        function checkInput() {
+            const input = document.getElementById('qr-input').value.trim();
+            const generateBtn = document.getElementById('generate-btn');
+            generateBtn.disabled = !input;
+        }
+
+        // Fungsi untuk generate QR code
+        function generateQRCode() {
+            const inputText = document.getElementById('qr-input').value.trim();
+            
+            if (!inputText) {
+                showToast('Silakan masukkan teks terlebih dahulu', 'error');
+                return;
+            }
+
+            const qrPreview = document.getElementById('qr-preview');
+            
+            // Tampilkan loading
+            qrPreview.innerHTML = `
+                <div class="text-white/70 text-center">
+                    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto mb-3"></div>
+                    <p>Membuat QR code...</p>
+                </div>
+            `;
+
+            setTimeout(() => {
+                try {
+                    // Clear konten sebelumnya
+                    qrPreview.innerHTML = '';
+                    
+                    // Buat elemen canvas
+                    const canvas = document.createElement('canvas');
+                    canvas.className = 'qr-canvas';
+                    canvas.id = 'qr-canvas';
+                    qrPreview.appendChild(canvas);
+                    
+                    // Generate QR code menggunakan library
+                    QRCode.toCanvas(canvas, inputText, {
+                        width: 200,
+                        margin: 2,
+                        color: {
+                            dark: '#000000',
+                            light: '#ffffff'
+                        },
+                        errorCorrectionLevel: 'M'
+                    }, function(error) {
+                        if (error) {
+                            console.error('Error generating QR code:', error);
+                            showToast('Error saat membuat QR code', 'error');
+                            qrPreview.innerHTML = `
+                                <div class="text-center text-red-300">
+                                    <svg class="w-12 h-12 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                                    </svg>
+                                    <p class="text-sm">Gagal membuat QR code</p>
+                                </div>
+                            `;
+                            return;
+                        }
+                        
+                        // Aktifkan tombol download
+                        document.getElementById('download-btn').disabled = false;
+                        
+                        // Simpan data QR code saat ini
+                        currentQRCode = {
+                            text: inputText,
+                            canvas: canvas
+                        };
+                        
+                        showToast('QR code berhasil dibuat! Silakan scan untuk melihat teks', 'success');
+                    });
+                    
+                } catch (error) {
+                    console.error('Error:', error);
+                    showToast('Terjadi kesalahan!', 'error');
+                }
+            }, 500);
+        }
+
+        // Fungsi untuk download QR code
+        function downloadQRCode() {
+            if (!currentQRCode) {
+                showToast('Silakan generate QR code terlebih dahulu', 'error');
+                return;
+            }
+
+            try {
+                const canvas = document.getElementById('qr-canvas');
+                if (!canvas) {
+                    showToast('QR code tidak ditemukan', 'error');
+                    return;
+                }
+
+                // Buat link download
+                const link = document.createElement('a');
+                link.download = `qrcode-text-${Date.now()}.png`;
+                link.href = canvas.toDataURL('image/png');
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                showToast('QR code berhasil di-download!', 'success');
+                
+            } catch (error) {
+                console.error('Download error:', error);
+                showToast('Gagal mendownload QR code', 'error');
+            }
+        }
+
+        // Fungsi untuk menampilkan toast
+        function showToast(message, type = 'success') {
+            const toastContainer = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            
+            const iconSvg = type === 'success' 
+                ? '<path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>'
+                : '<path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>';
+            
+            toast.innerHTML = `
+                <svg class="w-5 h-5 ${type === 'success' ? 'text-green-500' : 'text-red-500'}" fill="currentColor" viewBox="0 0 20 20">
+                    ${iconSvg}
+                </svg>
+                <span>${message}</span>
+            `;
+            
+            toastContainer.appendChild(toast);
+            
+            // Tampilkan toast
+            setTimeout(() => {
+                toast.classList.add('show');
+            }, 10);
+            
+            // Sembunyikan toast setelah 3 detik
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => {
+                    toast.remove();
+                }, 400);
+            }, 3000);
+        }
+
+        // Event listener untuk tombol enter
+        document.getElementById('qr-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                if (!document.getElementById('generate-btn').disabled) {
+                    generateQRCode();
+                }
+            }
+        });
+
+        // Auto focus pada input saat halaman dimuat
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('qr-input').focus();
+        });
+    </script>
+</body>
+</html>
